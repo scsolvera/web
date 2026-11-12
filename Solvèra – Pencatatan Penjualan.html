@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Solvèra – Pencatatan Penjualan</title>
+<style>
+:root{--bg:#f6f8f6;--card:#fff;--ink:#223327;--green:#2F6742;--mint:#8AFFB1;--muted:#6b7a70;--line:#e3e9e5;--danger:#c0392b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a15;--card:#1b2620;--ink:#e8f1ea;--green:#5fbf84;--muted:#93a69a;--line:#2a382f;--danger:#ff7b6b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px}
+header{background:#223327;color:#fff;padding:18px 5%}
+header h1{margin:0;font-size:20px;letter-spacing:.5px}header small{color:var(--mint);letter-spacing:2px;font-size:11px}
+nav{display:flex;gap:6px;padding:12px 5% 0;max-width:1000px;margin:auto;overflow-x:auto}
+nav button{flex:1 0 auto;white-space:nowrap;padding:12px 14px;border:0;border-radius:12px 12px 0 0;background:transparent;color:var(--muted);font-weight:700;font-size:14px;cursor:pointer}
+nav button.on{background:var(--card);color:var(--green);box-shadow:0 -2px 0 var(--green) inset}
+main{max-width:1000px;margin:auto;padding:0 5% 40px}
+.panel{background:var(--card);border-radius:0 0 16px 16px;padding:22px;border:1px solid var(--line)}
+.hide{display:none}
+label{display:block;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;margin:14px 0 6px}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--green);border-color:transparent}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn{margin-top:20px;width:100%;padding:14px;border:0;border-radius:12px;background:var(--green);color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+.btn:disabled{opacity:.5}
+.total{margin-top:16px;padding:12px 14px;border-radius:10px;background:rgba(138,255,177,.2);display:flex;justify-content:space-between;font-weight:800}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.stat{padding:14px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.stat span{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase}.stat b{display:block;font-size:20px;margin-top:4px}
+h3{margin:22px 0 10px;font-size:16px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
+th{text-align:left;font-size:11px;text-transform:uppercase;color:var(--muted);padding:8px;border-bottom:2px solid var(--line)}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;min-width:70px}.bar i{display:block;height:100%;background:var(--green)}
+.del{border:0;background:transparent;color:var(--danger);cursor:pointer;font-size:13px;font-weight:700}
+.filters{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.filters label{margin-top:0}
+.msg{padding:12px;border-radius:10px;margin-top:14px;font-size:14px;background:rgba(138,255,177,.25)}
+.warn{background:rgba(255,180,0,.2)}
+.empty{color:var(--muted);padding:18px 0;text-align:center}
+.hint{color:var(--muted);font-size:14px;margin:0 0 14px}.pcard{border:1px solid var(--line);border-radius:12px;padding:4px 14px 14px;margin-bottom:12px}.prow{display:flex;justify-content:space-between;align-items:center;margin-top:12px}.chk{display:flex!important;align-items:center;gap:8px;text-transform:none;margin:0}.chk input{width:auto}.mini{padding:9px 16px;border:0;border-radius:10px;background:var(--green);color:#fff;font-weight:700;cursor:pointer}.crow{display:grid;grid-template-columns:1.2fr 1.4fr .8fr auto;gap:8px;margin-bottom:8px}@media(max-width:560px){.crow{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.row,.filters{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><small>STUDENT COMPANY</small><h1>SOLVÈRA – Pencatatan Penjualan</h1></header>
+<nav><button id="t1" class="on">Input Penjualan</button><button id="t2">Laporan</button><button id="t3">Produk</button><button id="t4">Grafik</button><button id="t5">Web Utama</button></nav>
+<main>
+<div id="warn" class="msg warn hide">Database belum tersambung. Buka halaman ini lewat link artifact dan masuk ke akun Claude.</div>
+
+<div id="flash" class="msg warn hide"></div>
+<section id="p1" class="panel">
+  <label>Barang</label><select id="prod"></select>
+  <div class="row">
+    <div><label>Jumlah (pcs)</label><input id="qty" type="number" min="1" value="1"></div>
+    <div><label>Harga satuan (Rp)</label><input id="price" type="number" min="0"></div>
+  </div>
+  <div class="row">
+    <div><label>Tanggal</label><input id="date" type="date"></div>
+    <div><label>Metode</label><select id="method"><option>Ambil di Dupat</option><option>Diantar ke Rumah</option></select></div>
+  </div>
+  <label>Nama pembeli</label><input id="buyer" placeholder="Opsional">
+  <label>Catatan</label><input id="note" placeholder="Opsional, misal: diskon, titip teman">
+  <div class="total"><span>Total</span><span id="sum">Rp 0</span></div>
+  <button class="btn" id="save">Simpan Transaksi</button>
+  <div id="ok" class="msg hide"></div>
+</section>
+
+<section id="p2" class="panel hide">
+  <div class="filters">
+    <div><label>Dari tanggal</label><input id="f1" type="date"></div>
+    <div><label>Sampai tanggal</label><input id="f2" type="date"></div>
+    <div><label>Barang</label><select id="fp"></select></div>
+  </div>
+  <div class="cards" style="margin-top:18px">
+    <div class="stat"><span>Total omzet</span><b id="s1">Rp 0</b></div>
+    <div class="stat"><span>Barang terjual</span><b id="s2">0 pcs</b></div>
+    <div class="stat"><span>Jumlah transaksi</span><b id="s3">0</b></div>
+    <div class="stat"><span>Terlaris</span><b id="s4">-</b></div>
+  </div>
+  <h3>Rekap per barang</h3>
+  <div class="scroll"><table><thead><tr><th>Barang</th><th class="n">Harga</th><th class="n">Terjual</th><th class="n">Omzet</th><th>Porsi</th></tr></thead><tbody id="rekap"></tbody></table></div>
+  <h3>Riwayat transaksi</h3>
+  <div class="scroll"><table><thead><tr><th>Tanggal</th><th>Barang</th><th class="n">Qty</th><th class="n">Harga</th><th class="n">Total</th><th>Pembeli / Metode</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div id="none" class="empty hide">Belum ada transaksi pada filter ini.</div>
+</section>
+
+<section id="p3" class="panel hide">
+  <p class="hint">Ubah nama, harga, atau foto produk, lalu klik Simpan. Perubahan baru tampil di web utama setelah file data diunduh dan diunggah (tab Web Utama).</p>
+  <div id="plist"></div>
+  <h3>Tambah produk baru</h3>
+  <div class="row"><div><label>Nama</label><input id="np-name"></div><div><label>Harga (Rp)</label><input id="np-price" type="number" min="0"></div></div>
+  <label>Path foto di web</label><input id="np-img" placeholder="image/produk4.jpg">
+  <button class="btn" id="np-add">Tambah Produk</button>
+</section>
+
+<section id="p4" class="panel hide">
+  <p class="hint">Isi omzet dan unit terjual per bulan. Tinggi batang, omzet tertinggi, dan rata-rata di web utama dihitung otomatis dari sini.</p>
+  <div id="crows"></div>
+  <button class="mini" id="c-add" style="margin-top:10px">+ Tambah bulan</button>
+  <button class="btn" id="c-save">Simpan Grafik</button>
+</section>
+
+<section id="p5" class="panel hide">
+  <p class="hint">Web utama bersifat statis, jadi datanya dikirim lewat satu file. Alurnya:</p>
+  <ol class="hint"><li>Update produk dan grafik di tab sebelumnya.</li><li>Klik tombol di bawah dan simpan <b>solvera-data.js</b>.</li><li>Unggah file itu ke hosting, satu folder dengan index.html (timpa yang lama).</li></ol>
+  <button class="btn" id="dl">Unduh solvera-data.js</button>
+  <p class="hint" style="margin-top:14px">Pemasangan awal (sekali saja): unggah juga <b>solvera-sync.js</b> serta index.html dan product1–3.html versi baru dari chat.</p>
+</section>
+</main>
+
+<script>
+let PRODUCTS=[],chartRows=[],chartDirty=false;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id), rp=n=>"Rp "+Number(n||0).toLocaleString("id-ID");
+let db=null, sales=[], ft;
+function flash(t){const f=$("flash");f.textContent=t;f.classList.remove("hide");clearTimeout(ft);ft=setTimeout(()=>f.classList.add("hide"),6000)}
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+$("date").value=today();
+const opt=p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`;
+function fillSelects(){const cur=$("prod").value,fcur=$("fp").value;
+$("prod").innerHTML=PRODUCTS.filter(p=>p.active!==false).map(opt).join("");
+$("fp").innerHTML='<option value="">Semua barang</option>'+PRODUCTS.map(opt).join("");
+if(cur)$("prod").value=cur;if(fcur)$("fp").value=fcur;if(!cur||$("prod").value!==cur)setPrice()}
+const pick=()=>PRODUCTS.find(p=>p.id===$("prod").value);
+function setPrice(){const p=pick();$("price").value=p?p.price:"";calc()}
+function calc(){$("sum").textContent=rp($("qty").value*$("price").value)}
+$("prod").onchange=setPrice;$("qty").oninput=calc;$("price").oninput=calc;
+
+function tab(n){for(let i=1;i<=5;i++){$("p"+i).classList.toggle("hide",n!==i);$("t"+i).classList.toggle("on",n===i)}}
+for(let i=1;i<=5;i++)$("t"+i).onclick=()=>tab(i);
+
+function renderProducts(){
+  const box=$("plist");box.innerHTML="";
+  if(!PRODUCTS.length){box.innerHTML='<div class="empty">Belum ada produk. Tambahkan di bawah.</div>';return}
+  PRODUCTS.forEach(p=>{
+    const d=document.createElement("div");d.className="pcard";
+    d.innerHTML=`<div class="row"><div><label>Nama</label><input class="a" value="${esc(p.name)}"></div><div><label>Harga (Rp)</label><input class="b" type="number" min="0" value="${esc(p.price)}"></div></div><label>Path foto</label><input class="c" value="${esc(p.img||"")}"><div class="prow"><label class="chk"><input class="e" type="checkbox" ${p.active===false?"":"checked"}> Tampil di web utama</label><button class="mini">Simpan</button></div>`;
+    d.querySelector(".mini").onclick=async()=>{
+      const name=d.querySelector(".a").value.trim(),price=parseInt(d.querySelector(".b").value,10);
+      if(!name||!(price>=0)){flash("Nama dan harga wajib diisi.");return}
+      try{await db.doc("products/"+p.id).set({...p,name,price,img:d.querySelector(".c").value.trim(),active:d.querySelector(".e").checked});flash("Produk disimpan.")}catch(e){flash("Gagal menyimpan produk (butuh akses Editor).")}
+    };
+    box.appendChild(d);
+  });
+}
+$("np-add").onclick=async()=>{
+  const name=$("np-name").value.trim(),price=parseInt($("np-price").value,10);
+  if(!db||!name||!(price>=0)){flash("Isi nama dan harga produk baru.");return}
+  const n=PRODUCTS.reduce((m,p)=>Math.max(m,parseInt(String(p.id).replace(/\D/g,""),10)||0),0)+1,id="p"+n;
+  try{await db.doc("products/"+id).set({id,name,price,img:$("np-img").value.trim(),active:true,order:n});
+    $("np-name").value="";$("np-price").value="";$("np-img").value="";flash("Produk "+name+" ditambahkan.")}catch(e){flash("Gagal menambah produk (butuh akses Editor).")}
+};
+
+function renderChart(){
+  const box=$("crows");box.innerHTML="";
+  chartRows.forEach((r,i)=>{
+    const d=document.createElement("div");d.className="crow";
+    d.innerHTML=`<input class="m" placeholder="Bulan" value="${esc(r.month)}"><input class="v" type="number" min="0" placeholder="Omzet (Rp)" value="${esc(r.value)}"><input class="u" type="number" min="0" placeholder="Unit" value="${esc(r.unit)}"><button class="del">Hapus</button>`;
+    d.oninput=()=>{chartRows[i]={month:d.querySelector(".m").value,value:+d.querySelector(".v").value||0,unit:+d.querySelector(".u").value||0};chartDirty=true};
+    d.querySelector(".del").onclick=()=>{chartRows.splice(i,1);chartDirty=true;renderChart()};
+    box.appendChild(d);
+  });
+}
+$("c-add").onclick=()=>{chartRows.push({month:"",value:0,unit:0});chartDirty=true;renderChart()};
+$("c-save").onclick=async()=>{
+  const rows=chartRows.filter(r=>r.month.trim());
+  if(!db||!rows.length){flash("Isi minimal satu bulan.");return}
+  try{await db.doc("chart/main").set({rows,updatedAt:Date.now()});chartRows=rows;chartDirty=false;renderChart();flash("Grafik disimpan.")}catch(e){flash("Gagal menyimpan grafik (butuh akses Editor).")}
+};
+
+$("dl").onclick=async()=>{
+  const upd=new Date().toLocaleDateString("id-ID",{month:"long",year:"numeric"});
+  const data={updated:upd,products:PRODUCTS.map(({id,name,price,img,active})=>({id,name,price,img,active:active!==false})),chart:{rows:chartRows.filter(r=>r.month)}};
+  try{const dl=await claude.use("downloads");await dl.save({filename:"solvera-data.js",data:"window.SOLVERA_DATA = "+JSON.stringify(data,null,2)+";\n"})}catch(e){flash("Unduhan gagal atau dibatalkan.")}
+};
+
+$("save").onclick=async()=>{
+  const qty=parseInt($("qty").value,10),price=parseInt($("price").value,10),p=pick();
+  if(!db){$("warn").classList.remove("hide");return}
+  if(!(qty>0)||!(price>=0)||!$("date").value){flash("Cek lagi jumlah, harga, dan tanggal ya.");return}
+  $("save").disabled=true;
+  try{
+    await db.collection("sales").add({date:$("date").value,productId:p.id,name:p.name,qty,price,total:qty*price,
+      buyer:$("buyer").value.trim(),method:$("method").value,note:$("note").value.trim(),createdAt:Date.now()});
+    $("ok").textContent=`Tersimpan: ${p.name} × ${qty} = ${rp(qty*price)}`;$("ok").classList.remove("hide");
+    $("qty").value=1;$("buyer").value="";$("note").value="";setPrice();
+    setTimeout(()=>$("ok").classList.add("hide"),4000);
+  }catch(e){flash("Gagal menyimpan. Kemungkinan akun ini tidak punya izin menulis data.")}
+  $("save").disabled=false;
+};
+
+function render(){
+  const a=$("f1").value,b=$("f2").value,fp=$("fp").value;
+  const list=sales.filter(s=>(!a||s.date>=a)&&(!b||s.date<=b)&&(!fp||s.productId===fp));
+  const omzet=list.reduce((t,s)=>t+s.total,0),pcs=list.reduce((t,s)=>t+s.qty,0);
+  const per=PRODUCTS.map(p=>{const x=list.filter(s=>s.productId===p.id);return{...p,q:x.reduce((t,s)=>t+s.qty,0),o:x.reduce((t,s)=>t+s.total,0)}});
+  const top=per.slice().sort((x,y)=>y.q-x.q)[0];
+  $("s1").textContent=rp(omzet);$("s2").textContent=pcs+" pcs";$("s3").textContent=list.length;$("s4").textContent=top&&top.q?top.name.replace("Solvéra ",""):"-";
+  $("rekap").innerHTML=per.map(p=>`<tr><td>${esc(p.name)}</td><td class="n">${rp(p.price)}</td><td class="n">${p.q} pcs</td><td class="n">${rp(p.o)}</td><td><div class="bar"><i style="width:${omzet?Math.round(p.o/omzet*100):0}%"></i></div></td></tr>`).join("");
+  $("none").classList.toggle("hide",list.length>0);
+  $("rows").innerHTML="";
+  list.forEach(s=>{
+    const tr=document.createElement("tr");
+    [s.date,s.name].forEach(t=>{const td=document.createElement("td");td.textContent=t;tr.appendChild(td)});
+    [s.qty,rp(s.price),rp(s.total)].forEach(t=>{const td=document.createElement("td");td.className="n";td.textContent=t;tr.appendChild(td)});
+    const td=document.createElement("td");td.textContent=[s.buyer,s.method,s.note].filter(Boolean).join(" · ");tr.appendChild(td);
+    const dt=document.createElement("td"),btn=document.createElement("button");btn.className="del";btn.textContent="Hapus";
+    btn.onclick=async()=>{
+      if(!btn.dataset.sure){btn.dataset.sure="1";btn.textContent="Yakin? Klik lagi";setTimeout(()=>{btn.dataset.sure="";btn.textContent="Hapus"},3000);return}
+      btn.disabled=true;
+      try{await db.collection("sales").doc(s.id).delete()}
+      catch(e){btn.disabled=false;btn.textContent="Hapus";flash("Gagal menghapus ("+((e&&(e.code||e.message))||"tanpa izin")+"). Pastikan akunmu punya akses Editor atau Contributor.")}
+    };
+    dt.appendChild(btn);tr.appendChild(dt);$("rows").appendChild(tr);
+  });
+}
+["f1","f2","fp"].forEach(i=>$(i).onchange=render);
+
+(async()=>{
+  try{db=await claude.use("db")}catch(e){db=null}
+  if(!db){$("warn").classList.remove("hide");render();return}
+  db.collection("sales").orderBy("date","desc").onSnapshot(snap=>{
+    sales=snap.docs.map(d=>({id:d.id,...d.data()}));render();
+  },()=>{$("warn").classList.remove("hide")});
+  db.collection("products").onSnapshot(s=>{PRODUCTS=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));fillSelects();renderProducts();render()},()=>{});
+  db.doc("chart/main").onSnapshot(s=>{if(!chartDirty){chartRows=(s.exists&&s.data().rows)||[];renderChart()}},()=>{});
+})();
+render();
+</script>
+</body>
+</html>
