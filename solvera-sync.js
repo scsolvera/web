@@ -259,3 +259,87 @@
     refresh();
   });
 })();
+
+
+// =====================================================================
+// PENGINGAT KERANJANG (tanpa login, gratis; hanya bekerja saat web terbuka)
+// Atur waktunya di sini:
+// =====================================================================
+(function () {
+  const IDLE_MS = 60 * 1000;          // muncul kalau pengunjung diam selama ini
+  const SNOOZE_MS = 30 * 60 * 1000;   // setelah ditutup, tidak muncul lagi selama ini
+  const SNOOZE = "solveraRemindSnooze", SEEN = "solveraRemindSeen";
+  const rp = n => "Rp " + Number(n).toLocaleString("id-ID");
+
+  function cartInfo() {
+    try {
+      const c = JSON.parse(localStorage.getItem("solveraCart") || "[]");
+      let n = 0, total = 0;
+      c.forEach(i => { const q = Number(i.quantity ?? i.qty) || 1; n += q; total += (Number(i.price) || 0) * q; });
+      return { n, total };
+    } catch (e) { return { n: 0, total: 0 }; }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    if (!document.getElementById("cartBtn")) return;
+    let last = Date.now(), el = null;
+    ["click", "scroll", "keydown", "touchstart"].forEach(ev =>
+      window.addEventListener(ev, () => { last = Date.now(); }, { passive: true }));
+
+    function snoozed() { return Date.now() < (Number(localStorage.getItem(SNOOZE)) || 0); }
+    function hide() { if (el) { el.remove(); el = null; } }
+
+    function show(info) {
+      if (!document.getElementById("slv-remind-style")) {
+        const st = document.createElement("style");
+        st.id = "slv-remind-style";
+        st.textContent =
+          "#slv-remind{position:fixed;left:12px;right:12px;bottom:16px;max-width:440px;margin:0 auto;z-index:99997;background:#223327;color:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.3);font:600 13px/1.4 system-ui,sans-serif}" +
+          "#slv-remind .t{margin-right:22px}#slv-remind .t b{color:#8AFFB1}" +
+          "#slv-remind .b{display:flex;gap:8px;margin-top:10px}" +
+          "#slv-remind a,#slv-remind button{font:800 12px system-ui,sans-serif;border-radius:10px;padding:9px 12px;cursor:pointer;text-decoration:none;border:0}" +
+          "#slv-remind a{background:#8AFFB1;color:#223327}#slv-remind .v{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4)}" +
+          "#slv-remind .x{position:absolute;top:8px;right:10px;background:transparent;color:#fff;font-size:18px;padding:0;line-height:1}";
+        document.head.appendChild(st);
+      }
+      el = document.createElement("div");
+      el.id = "slv-remind";
+      const t = document.createElement("div"); t.className = "t";
+      t.append("Kamu masih punya ");
+      const b = document.createElement("b"); b.textContent = info.n + " barang"; t.append(b);
+      t.append(" di keranjang (" + rp(info.total) + "). Yuk selesaikan pesananmu.");
+      const row = document.createElement("div"); row.className = "b";
+      const go = document.createElement("a"); go.href = "checkout.html"; go.textContent = "Lanjut checkout";
+      const view = document.createElement("button"); view.className = "v"; view.textContent = "Lihat keranjang";
+      view.onclick = () => { hide(); document.getElementById("cartBtn").click(); };
+      const x = document.createElement("button"); x.className = "x"; x.setAttribute("aria-label", "Tutup"); x.textContent = "\u00d7";
+      x.onclick = () => { localStorage.setItem(SNOOZE, String(Date.now() + SNOOZE_MS)); hide(); };
+      row.append(go, view);
+      el.append(t, row, x);
+      document.body.appendChild(el);
+    }
+
+    function check(force) {
+      const info = cartInfo();
+      if (!info.n) { hide(); return; }
+      if (el || snoozed()) return;
+      const drawer = document.getElementById("cartModal");
+      if (drawer && drawer.classList.contains("active")) return;
+      if (force || Date.now() - last >= IDLE_MS) show(info);
+    }
+
+    // Pengunjung yang kembali dengan keranjang berisi: ingatkan sekali di awal sesi
+    if (!sessionStorage.getItem(SEEN)) {
+      sessionStorage.setItem(SEEN, "1");
+      if (cartInfo().n) setTimeout(() => check(true), 3000);
+    }
+    setInterval(() => check(false), 10000);
+
+    // Judul tab berubah saat pengunjung pindah tab
+    const baseTitle = document.title;
+    document.addEventListener("visibilitychange", () => {
+      const n = cartInfo().n;
+      document.title = document.hidden && n ? "(" + n + ") Keranjangmu menunggu \u00b7 SOLV\u00c8RA" : baseTitle;
+    });
+  });
+})();
